@@ -1,0 +1,63 @@
+@import '@fontsource/ibm-plex-sans-arabic/arabic-400.css';
+@import '@fontsource/ibm-plex-sans-arabic/arabic-500.css';
+@import '@fontsource/ibm-plex-sans-arabic/arabic-600.css';
+@import '@fontsource/ibm-plex-sans-arabic/latin-400.css';
+@import '@fontsource/ibm-plex-sans-arabic/latin-500.css';
+@import '@fontsource/ibm-plex-sans-arabic/latin-600.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: 247 246 243;
+  --card: 255 255 255;
+  --soft: 240 238 233;
+  --ink: 31 35 40;
+  --muted: 107 114 128;
+  --primary: 63 125 116;
+  --primary-soft: 228 239 236;
+  --warn: 201 138 59;
+  --late: 181 82 74;
+  color-scheme: light;
+}
+.dark {
+  --bg: 20 21 23;
+  --card: 28 29 32;
+  --soft: 36 38 42;
+  --ink: 230 230 230;
+  --muted: 154 160 166;
+  --primary: 111 170 160;
+  --primary-soft: 32 48 45;
+  --warn: 212 163 98;
+  --late: 201 117 108;
+  color-scheme: dark;
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+  body {
+    @apply bg-bg text-ink font-sans antialiased;
+    font-size: 16px;
+    line-height: 1.7;
+    overscroll-behavior-y: none;
+  }
+  h1, h2, h3 { @apply font-semibold; line-height: 1.4; }
+  input, textarea, select, button { font: inherit; color: inherit; }
+  input, textarea, select { font-size: 16px; }
+  ::selection { background: rgb(var(--primary) / 0.2); }
+  input[type='date'], input[type='time'], input[type='datetime-local'] { direction: ltr; text-align: right; min-height: 48px; }
+  :focus-visible { outline: 2px solid rgb(var(--primary) / 0.5); outline-offset: 2px; }
+}
+
+@layer utilities {
+  .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+  .pt-safe { padding-top: env(safe-area-inset-top); }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { scrollbar-width: none; }
+  .tabular { font-variant-numeric: tabular-nums; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

@@ -1,0 +1,61 @@
+rules_version = '2';
+
+// قواعد "ذكّرني":
+// - الطالب يقرأ ويكتب بياناته الخاصة فقط (users/{uid}/**) وفقط إذا كان حسابه نشطاً.
+// - الطالب لا يستطيع تغيير role أو status الخاصين به.
+// - الأدمن يقرأ مستندات users/{uid} العليا ويعدّل status و role فقط، ولا يقرأ المجموعات الفرعية أبداً.
+// - الإعلانات: قراءة لكل مستخدم نشط، كتابة للأدمن فقط.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isSelf(uid) { return signedIn() && request.auth.uid == uid; }
+    function myDoc() { return get(/databases/$(database)/documents/users/$(request.auth.uid)); }
+    function exists_() { return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
+    function isActive() { return exists_() && myDoc().data.status == 'active'; }
+    function isAdmin() { return isActive() && myDoc().data.role == 'admin'; }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    match /users/{uid} {
+      allow get: if isSelf(uid) || isAdmin();
+      allow list: if isAdmin();
+
+      // التسجيل: ينشئ الطالب مستنده فقط كطالب بانتظار الموافقة
+      allow create: if isSelf(uid)
+        && request.resource.data.role == 'student'
+        && request.resource.data.status == 'pending'
+        && request.resource.data.email == request.auth.token.email;
+
+      // الطالب يعدّل ملفه (الاسم، الإعدادات، العدادات…) دون role/status/email/createdAt
+      allow update: if (isSelf(uid) && !changed().hasAny(['role', 'status', 'email', 'createdAt']))
+        // الأدمن يعدّل status و role فقط — لمستخدمين آخرين (لا يستطيع إيقاف نفسه أو تنزيل نفسه).
+        || (!isSelf(uid) && isAdmin() && changed().hasOnly(['status', 'role'])
+            && request.resource.data.status in ['pending', 'active', 'suspended']
+            && request.resource.data.role in ['student', 'admin']);
+
+      allow delete: if isSelf(uid) || isAdmin();
+
+      // البيانات الشخصية: صاحبها فقط وهو نشط — لا استثناء للأدمن.
+      // (نستخدم /{coll}/{rest=**} وليس /{sub=**}: الأخيرة في rules v2 تطابق صفر مقاطع أيضاً،
+      //  أي مستند users/{uid} نفسه، فتسمح للطالب بتغيير role/status.)
+      match /{coll}/{rest=**} {
+        allow read, write: if isSelf(uid) && isActive();
+      }
+    }
+
+    match /announcements/{id} {
+      allow read: if isActive();
+      allow create: if isAdmin()
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.title is string && request.resource.data.title.size() > 0
+        && request.resource.data.body is string
+        && request.resource.data.priority in ['normal', 'important'];
+      allow delete: if isAdmin();
+      allow update: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
