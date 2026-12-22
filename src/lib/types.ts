@@ -1,7 +1,7 @@
 import type { Timestamp } from 'firebase/firestore';
 
 export type Role = 'student' | 'admin';
-export type Status = 'pending' | 'active' | 'suspended';
+export type Status = 'active' | 'suspended';
 export type ThemePref = 'auto' | 'light' | 'dark';
 
 export interface UserSettings {

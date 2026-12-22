@@ -38,7 +38,7 @@ export default function Onboarding() {
           {step === 0 && (
             <>
               <h1 className="text-[24px]">أهلاً بك 👋</h1>
-              <p className="mb-6 mt-1 text-muted">تم قبول حسابك. بماذا نناديك؟</p>
+              <p className="mb-6 mt-1 text-muted">حسابك جاهز. بماذا نناديك؟</p>
               <Input id="ob-name" label="الاسم" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
               <div className="flex-1" />
               <Button block disabled={!name.trim()} onClick={() => setStep(1)}>التالي</Button>

@@ -1,6 +1,7 @@
 rules_version = '2';
 
 // قواعد "ذكّرني":
+// - التسجيل مفتوح: الحساب الجديد يُنشأ نشطاً مباشرة كطالب.
 // - الطالب يقرأ ويكتب بياناته الخاصة فقط (users/{uid}/**) وفقط إذا كان حسابه نشطاً.
 // - الطالب لا يستطيع تغيير role أو status الخاصين به.
 // - الأدمن يقرأ مستندات users/{uid} العليا ويعدّل status و role فقط، ولا يقرأ المجموعات الفرعية أبداً.
@@ -20,20 +21,22 @@ service cloud.firestore {
       allow get: if isSelf(uid) || isAdmin();
       allow list: if isAdmin();
 
-      // التسجيل: ينشئ الطالب مستنده فقط كطالب بانتظار الموافقة
+      // التسجيل: ينشئ الطالب مستنده فقط كطالب نشط (لا يستطيع إنشاء نفسه أدمن أو موقوفاً)
       allow create: if isSelf(uid)
         && request.resource.data.role == 'student'
-        && request.resource.data.status == 'pending'
+        && request.resource.data.status == 'active'
         && request.resource.data.email == request.auth.token.email;
 
       // الطالب يعدّل ملفه (الاسم، الإعدادات، العدادات…) دون role/status/email/createdAt
       allow update: if (isSelf(uid) && !changed().hasAny(['role', 'status', 'email', 'createdAt']))
         // الأدمن يعدّل status و role فقط — لمستخدمين آخرين (لا يستطيع إيقاف نفسه أو تنزيل نفسه).
         || (!isSelf(uid) && isAdmin() && changed().hasOnly(['status', 'role'])
-            && request.resource.data.status in ['pending', 'active', 'suspended']
+            && request.resource.data.status in ['active', 'suspended']
             && request.resource.data.role in ['student', 'admin']);
 
-      allow delete: if isSelf(uid) || isAdmin();
+      // الحذف الذاتي للحساب النشط فقط: لو سُمح للموقوف بحذف مستنده لأُعيد إنشاؤه نشطاً عند الدخول التالي
+      // (نقرأ resource = الحالة قبل الحذف، لا get() التي قد ترى الحالة الجديدة)
+      allow delete: if (isSelf(uid) && resource.data.status == 'active') || isAdmin();
 
       // البيانات الشخصية: صاحبها فقط وهو نشط — لا استثناء للأدمن.
       // (نستخدم /{coll}/{rest=**} وليس /{sub=**}: الأخيرة في rules v2 تطابق صفر مقاطع أيضاً،

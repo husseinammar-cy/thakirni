@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { addDoc, collection, deleteDoc, doc, onSnapshot, orderBy, query, serverTimestamp, updateDoc } from 'firebase/firestore';
-import { AnimatePresence, motion } from 'framer-motion';
-import { Check, ChevronRight, Megaphone, Trash2, X } from 'lucide-react';
+import { ChevronRight, Megaphone, Trash2 } from 'lucide-react';
 import { Header } from '@/app/Header';
 import { db } from '@/lib/firebase';
 import { useUser } from '@/hooks/useUser';
@@ -12,7 +11,6 @@ import type { Announcement, Status, UserDoc } from '@/lib/types';
 
 type U = UserDoc & { id: string };
 const STATUS: Record<Status, { label: string; cls: string }> = {
-  pending: { label: 'بانتظار الموافقة', cls: 'bg-warn/12 text-warn' },
   active: { label: 'نشط', cls: 'bg-primary-soft text-primary' },
   suspended: { label: 'موقوف', cls: 'bg-late/10 text-late' },
 };
@@ -48,8 +46,7 @@ function Students({ users, me }: { users: U[]; me: string }) {
   const [sel, setSel] = useState<U | null>(null);
   const [confirm, setConfirm] = useState(false);
   const [filter, setFilter] = useState<Status | 'all'>('all');
-  const pending = users.filter((u) => u.status === 'pending');
-  const others = users.filter((u) => u.status !== 'pending' && (filter === 'all' || u.status === filter));
+  const others = users.filter((u) => filter === 'all' || u.status === filter);
   const set = (u: U, data: Partial<UserDoc>) => updateDoc(doc(db, 'users', u.id), data).catch(() => toast('تعذّر التحديث'));
   const remove = (u: U) => deleteDoc(doc(db, 'users', u.id)).then(() => toast('حُذف الحساب')).catch(() => toast('تعذّر الحذف'));
   const close = () => { setSel(null); setConfirm(false); };
@@ -57,25 +54,6 @@ function Students({ users, me }: { users: U[]; me: string }) {
 
   return (
     <>
-      {pending.length > 0 && (
-        <>
-          <SectionTitle action={<span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-warn px-2 text-[12px] font-medium text-white">{pending.length}</span>}>طلبات التسجيل الجديدة</SectionTitle>
-          <div className="space-y-2">
-            <AnimatePresence initial={false}>
-              {pending.map((u) => (
-                <motion.div key={u.id} layout exit={{ opacity: 0, height: 0 }}>
-                  <UserRow u={u} onClick={() => setSel(u)}>
-                    <div className="flex shrink-0 gap-1.5">
-                      <button aria-label="رفض" onClick={() => remove(u)} className="flex h-11 w-11 items-center justify-center rounded-full bg-late/10 text-late"><X size={18} /></button>
-                      <button aria-label="قبول" onClick={() => set(u, { status: 'active' })} className="flex h-11 w-11 items-center justify-center rounded-full bg-primary text-white dark:text-[#141517]"><Check size={18} /></button>
-                    </div>
-                  </UserRow>
-                </motion.div>
-              ))}
-            </AnimatePresence>
-          </div>
-        </>
-      )}
       <SectionTitle>الطلاب</SectionTitle>
       <div className="mb-3 flex gap-2">
         {(['all', 'active', 'suspended'] as const).map((f) => <Chip key={f} active={filter === f} onClick={() => setFilter(f)}>{f === 'all' ? 'الكل' : STATUS[f].label}</Chip>)}
@@ -88,15 +66,14 @@ function Students({ users, me }: { users: U[]; me: string }) {
         {live && (
           <div className="space-y-2 pb-2">
             <div className="mb-3 flex items-center justify-between"><span className="text-[14px] text-muted" dir="ltr">{live.email}</span><StatusPill s={live.status} /></div>
-            {live.status === 'pending' && <Button block onClick={() => { set(live, { status: 'active' }); close(); }}>قبول</Button>}
             {live.status === 'active' && live.id !== me && <Button block variant="soft" onClick={() => set(live, { status: 'suspended' })}>إيقاف الحساب</Button>}
             {live.status === 'suspended' && <Button block onClick={() => set(live, { status: 'active' })}>إعادة التفعيل</Button>}
             {live.id !== me && (live.role === 'admin'
               ? <Button block variant="soft" onClick={() => set(live, { role: 'student' })}>إزالة صلاحية الأدمن</Button>
               : live.status === 'active' && <Button block variant="soft" onClick={() => set(live, { role: 'admin' })}>ترقية إلى أدمن</Button>)}
             {live.id !== me && (confirm
-              ? <div className="rounded-2xl bg-late/10 p-4"><p className="mb-3 text-[14px] text-late">سيُحذف ملف الطالب ولن يستطيع استخدام التطبيق إلا بطلب تسجيل جديد. متأكد؟</p><div className="flex gap-2"><Button block variant="danger" className="bg-late text-white" onClick={() => { remove(live); close(); }}>نعم، احذف</Button><Button variant="ghost" onClick={() => setConfirm(false)}>إلغاء</Button></div></div>
-              : <Button block variant="danger" onClick={() => setConfirm(true)}><Trash2 size={18} />{live.status === 'pending' ? 'رفض الطلب' : 'حذف الحساب'}</Button>)}
+              ? <div className="rounded-2xl bg-late/10 p-4"><p className="mb-3 text-[14px] text-late">سيُحذف ملف الطالب من القائمة. إن سجّل الدخول مجدداً سيُنشأ له ملف جديد نشط — لمنعه من الاستخدام استخدم «إيقاف الحساب». متأكد؟</p><div className="flex gap-2"><Button block variant="danger" className="bg-late text-white" onClick={() => { remove(live); close(); }}>نعم، احذف</Button><Button variant="ghost" onClick={() => setConfirm(false)}>إلغاء</Button></div></div>
+              : <Button block variant="danger" onClick={() => setConfirm(true)}><Trash2 size={18} />حذف الحساب</Button>)}
           </div>
         )}
       </BottomSheet>
@@ -146,14 +123,13 @@ function Announcements({ me }: { me: string }) {
 function Stats({ users }: { users: U[] }) {
   const s = useMemo(() => {
     const weekAgo = Date.now() - 7 * 86400_000;
-    const students = users.filter((u) => u.status !== 'pending');
     return [
-      { label: 'الطلاب', value: students.length },
+      { label: 'الطلاب', value: users.length },
       { label: 'نشطون خلال 7 أيام', value: users.filter((u) => (u.lastActiveAt?.toMillis() ?? 0) > weekAgo).length },
       { label: 'المشاريع', value: users.reduce((n, u) => n + Math.max(0, u.stats?.projectsCount ?? 0), 0) },
       { label: 'الامتحانات', value: users.reduce((n, u) => n + Math.max(0, u.stats?.examsCount ?? 0), 0) },
       { label: 'المهام', value: users.reduce((n, u) => n + Math.max(0, u.stats?.tasksCount ?? 0), 0) },
-      { label: 'بانتظار الموافقة', value: users.filter((u) => u.status === 'pending').length },
+      { label: 'موقوفون', value: users.filter((u) => u.status === 'suspended').length },
     ];
   }, [users]);
   return (
@@ -177,11 +153,10 @@ export default function AdminPage() {
   const { user } = useUser();
   const users = useUsers();
   const [tab, setTab] = useState<'students' | 'ann' | 'stats'>('students');
-  const pendingCount = users.data.filter((u) => u.status === 'pending').length;
   return (
     <>
       <Header title="لوحة الإدارة" leading={<IconButton label="رجوع" onClick={() => nav(-1)} className="-ms-2"><ChevronRight size={24} /></IconButton>} />
-      <Segmented value={tab} onChange={setTab} options={[{ value: 'students', label: pendingCount ? `الطلاب (${pendingCount})` : 'الطلاب' }, { value: 'ann', label: 'الإعلانات' }, { value: 'stats', label: 'الإحصائيات' }]} />
+      <Segmented value={tab} onChange={setTab} options={[{ value: 'students', label: 'الطلاب' }, { value: 'ann', label: 'الإعلانات' }, { value: 'stats', label: 'الإحصائيات' }]} />
       {users.error ? <ErrorState /> : users.loading ? <div className="mt-6"><ListSkeleton /></div> : (
         tab === 'students' ? <Students users={users.data} me={user!.uid} /> : tab === 'ann' ? <Announcements me={user!.uid} /> : <Stats users={users.data} />
       )}

@@ -12,7 +12,7 @@ import { useRegisterSW } from 'virtual:pwa-register/react';
 const Login = lazy(() => import('@/features/auth/Login'));
 const Register = lazy(() => import('@/features/auth/Register'));
 const Forgot = lazy(() => import('@/features/auth/Forgot'));
-const Pending = lazy(() => import('@/features/auth/Pending'));
+const Suspended = lazy(() => import('@/features/auth/Suspended'));
 const Onboarding = lazy(() => import('@/features/auth/Onboarding'));
 const Today = lazy(() => import('@/features/today/TodayPage'));
 const Schedule = lazy(() => import('@/features/schedule/SchedulePage'));
@@ -38,7 +38,7 @@ function Gate() {
     );
   }
   if (loading || !profile) return <Splash />;
-  if (profile.status !== 'active') return <Pending />;
+  if (profile.status !== 'active') return <Suspended />;
   if (!profile.onboarded) return <Onboarding />;
   return (
     <Routes>

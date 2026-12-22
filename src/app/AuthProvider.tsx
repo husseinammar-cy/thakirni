@@ -24,9 +24,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return onSnapshot(ref, (snap) => {
       if (!snap.exists()) {
         if (snap.metadata.fromCache || session.deleting) return; // انتظر الخادم قبل الإنشاء
-        // مستند جديد: حساب بانتظار موافقة الأدمن
+        // مستند جديد: الطالب يصبح نشطاً مباشرة
         const fresh = {
-          name: user.displayName || '', email: user.email || '', role: 'student', status: 'pending',
+          name: user.displayName || '', email: user.email || '', role: 'student', status: 'active',
           createdAt: serverTimestamp(), lastActiveAt: serverTimestamp(), onboarded: false,
           settings: DEFAULT_SETTINGS, stats: { projectsCount: 0, examsCount: 0, tasksCount: 0 }, fcmTokens: [],
         };

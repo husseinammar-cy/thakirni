@@ -5,6 +5,8 @@ import { fileURLToPath, URL } from 'node:url';
 
 export default defineConfig({
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+  // يسمع على 0.0.0.0 لتجربة التطبيق من الجوال على نفس الشبكة
+  server: { host: true, port: 5173, strictPort: true },
   build: {
     rolldownOptions: {
       output: {

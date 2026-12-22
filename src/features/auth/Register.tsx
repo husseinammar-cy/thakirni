@@ -17,12 +17,12 @@ export default function Register() {
     try {
       const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
       await updateProfile(cred.user, { displayName: name.trim() });
-      // مستند المستخدم (pending) يُنشأ تلقائياً في AuthProvider
+      // مستند المستخدم (نشط مباشرة) يُنشأ تلقائياً في AuthProvider
     } catch (x) { setErr(authError(x)); setBusy(false); }
   };
 
   return (
-    <AuthShell title="حساب جديد" subtitle="بعد التسجيل يراجع المشرف حسابك" footer={<>لديك حساب؟ <Link to="/login" className="font-medium text-primary">تسجيل الدخول</Link></>}>
+    <AuthShell title="حساب جديد" subtitle="دقيقة واحدة وتبدأ بتنظيم دراستك" footer={<>لديك حساب؟ <Link to="/login" className="font-medium text-primary">تسجيل الدخول</Link></>}>
       <form onSubmit={submit} className="space-y-4">
         <Input id="name" label="الاسم" autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} />
         <Input id="email" label="البريد الإلكتروني" type="email" inputMode="email" autoComplete="email" dir="ltr" required value={email} onChange={(e) => setEmail(e.target.value)} />

@@ -39,7 +39,7 @@ await put(`users/${admin}`, user('المشرف', 'admin@test.local', 'admin', 'a
 const ali = await signUp('ali@test.local', 'علي');
 await put(`users/${ali}`, user('علي حسن', 'ali@test.local', 'student', 'active'));
 const sara = await signUp('sara@test.local', 'سارة');
-await put(`users/${sara}`, user('سارة', 'sara@test.local', 'student', 'pending', false));
+await put(`users/${sara}`, user('سارة', 'sara@test.local', 'student', 'active', false));
 
 // بيانات نموذجية لعلي
 const day = new Date().getDay();
@@ -59,4 +59,4 @@ await put(`users/${ali}/tasks/t2`, { title: 'طباعة التقرير', weekKey
 await put(`users/${ali}`, { ...user('علي حسن', 'ali@test.local', 'student', 'active'), stats: { projectsCount: 2, examsCount: 1, tasksCount: 2 } });
 await put(`announcements/welcome`, { title: 'أهلاً بكم في ذكّرني', body: 'بالتوفيق في الفصل الدراسي 🌿', priority: 'normal', createdAt: new Date(), createdBy: admin });
 
-console.log(`تم. كلمة المرور لكل الحسابات: ${PASSWORD}\n  admin@test.local (أدمن)\n  ali@test.local (طالب نشط ببيانات)\n  sara@test.local (بانتظار الموافقة)`);
+console.log(`تم. كلمة المرور لكل الحسابات: ${PASSWORD}\n  admin@test.local (أدمن)\n  ali@test.local (طالب نشط ببيانات)\n  sara@test.local (طالبة جديدة لم تكمل الإعداد الأولي)`);
